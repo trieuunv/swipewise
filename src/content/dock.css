@@ -1,0 +1,54 @@
+:host { all: initial; }
+* { box-sizing: border-box; margin: 0; }
+.root {
+  --bg: #1d2125; --raise: #2a3036; --line: #3a4148; --ink: #eef1f3; --muted: #a3adb6; --accent: #5cc3c0; --bad: #ff9a8b;
+  position: fixed; left: 16px; bottom: 16px; z-index: 2147483000; color: var(--ink);
+  font: 450 13px/18px "TU Inter", system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+}
+[hidden] { display: none !important; }
+.bar {
+  display: flex; align-items: center; height: 40px; padding: 0 4px; border-radius: 8px;
+  background: var(--bg); border: 1px solid var(--line); box-shadow: 0 6px 20px rgb(0 0 0 / .32);
+}
+.root.clean .bar { opacity: 0; transition: opacity .15s; }
+.root.clean .bar:hover, .root.clean .bar:focus-within { opacity: 1; }
+button, input, textarea { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; border-radius: 5px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+svg { width: 18px; height: 18px; display: block; stroke-width: 1.75; }
+.icon { position: relative; display: grid; place-items: center; width: 32px; height: 32px; color: var(--muted); }
+.icon:hover { background: var(--raise); color: var(--ink); }
+.icon[aria-pressed="true"] { color: var(--accent); }
+.icon[aria-pressed="true"]::after { content: ""; position: absolute; bottom: 2px; width: 12px; height: 2px; border-radius: 1px; background: var(--accent); }
+.grip { width: 18px; height: 32px; display: grid; place-items: center; color: var(--muted); cursor: grab; touch-action: none; }
+.grip svg { width: 14px; }
+.sep { width: 1px; height: 20px; margin: 0 4px; background: var(--line); }
+.speed { min-width: 52px; height: 32px; font-weight: 600; font-size: 14px; }
+.speed:hover { background: var(--raise); }
+.progress { min-width: 32px; text-align: center; font-size: 11px; font-weight: 600; color: var(--accent); }
+.pop { width: 288px; padding: 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); box-shadow: 0 6px 20px rgb(0 0 0 / .32); }
+.pop h2 { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.ruler { position: relative; height: 44px; }
+.ruler input { position: absolute; inset: 0 0 auto; width: 100%; height: 24px; margin: 0; appearance: none; background: none; cursor: ew-resize; z-index: 1; }
+.ruler input::-webkit-slider-thumb { appearance: none; width: 4px; height: 24px; border-radius: 2px; background: var(--accent); }
+.ticks { position: absolute; inset: 0 2px auto; height: 44px; pointer-events: none; }
+.ticks i { position: absolute; bottom: 20px; width: 1px; height: 8px; background: var(--line); }
+.ticks i.major { height: 14px; background: var(--muted); }
+.ticks b { position: absolute; bottom: 0; transform: translateX(-50%); font-weight: 450; font-size: 11px; color: var(--muted); }
+.ticks b:first-of-type { transform: none; } .ticks b:last-of-type { transform: translateX(-100%); }
+.item { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 7px 8px; text-align: left; }
+.item:hover:not(:disabled) { background: var(--raise); }
+.item:disabled { opacity: .45; cursor: default; }
+.item span { color: var(--muted); }
+.menu { padding: 4px; }
+label { display: block; margin-bottom: 10px; color: var(--muted); }
+label input[type=text], textarea { display: block; width: 100%; margin-top: 4px; padding: 6px 8px; border-radius: 5px; border: 1px solid var(--line); background: var(--raise); color: var(--ink); }
+textarea { resize: vertical; min-height: 56px; }
+label.check { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+label.check input { accent-color: var(--accent); width: 15px; height: 15px; }
+.row { display: flex; justify-content: flex-end; gap: 8px; }
+.row button { padding: 6px 12px; }
+.primary { background: var(--accent); color: #06201f; font-weight: 600; }
+.toast { padding: 7px 12px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); max-width: 340px; }
+.toast.error { color: var(--bad); }

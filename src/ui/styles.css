@@ -1,0 +1,76 @@
+@import 'tailwindcss' source('.');
+@import '@fontsource-variable/inter';
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raise: var(--raise);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-hot: var(--hot);
+  --color-bad: var(--bad);
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 19px;
+  --text-base: 14px;
+  --text-base--line-height: 21px;
+  --text-lg: 17px;
+  --text-lg--line-height: 24px;
+  --text-xl: 22px;
+  --text-xl--line-height: 28px;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: #f4f6f7;
+  --surface: #ffffff;
+  --raise: #e9edef;
+  --line: #d6dce0;
+  --ink: #171b1f;
+  --muted: #56616b;
+  --accent: #0c6b6f;
+  --on-accent: #ffffff;
+  --hot: #a34a06;
+  --bad: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15181b;
+    --surface: #1d2125;
+    --raise: #2a3036;
+    --line: #363d44;
+    --ink: #eef1f3;
+    --muted: #a3adb6;
+    --accent: #5cc3c0;
+    --on-accent: #06201f;
+    --hot: #f0a94a;
+    --bad: #ff9a8b;
+  }
+}
+
+/* Chrome adds its own unlayered "body" font rule to extension pages, so this one must stay outside @layer. */
+html body { background: var(--bg); color: var(--ink); font: 450 13px/19px 'Inter Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+
+@layer base {
+  button, select, summary { cursor: pointer; }
+  input, select, textarea, kbd { font-family: inherit; }
+  button:disabled { cursor: default; opacity: 0.45; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::placeholder { color: var(--muted); opacity: 0.8; }
+}
+
+@layer components {
+  .field { @apply rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm text-ink; }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink hover:bg-raise; }
+  .btn-primary { @apply border-accent bg-accent text-on-accent hover:bg-accent hover:opacity-90; }
+  .icon-btn { @apply grid size-7 place-items-center rounded-md text-muted hover:bg-raise hover:text-ink; }
+}
+
+.ruler { position: relative; height: 46px; }
+.ruler input { position: absolute; inset: 0 0 auto; width: 100%; height: 26px; margin: 0; appearance: none; background: none; cursor: ew-resize; z-index: 1; }
+.ruler input::-webkit-slider-thumb { appearance: none; width: 4px; height: 26px; border-radius: 2px; background: var(--accent); }
