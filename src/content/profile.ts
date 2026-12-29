@@ -1,6 +1,7 @@
 import { analyse, sortVideos } from '../shared/analytics';
 import type { PageRequest, PageState, SortState } from '../shared/types';
-import { platform, state, store } from './context';
+import { enabled, platform, state, store } from './context';
+import { nowState } from './dock';
 import { cardId, isProfile, site } from './site';
 
 let sort: SortState | null = null;
@@ -20,7 +21,7 @@ function channelVideos() {
 /** Reorders with CSS only. Moving nodes would break the site's React tree. */
 function paintOrder(container: HTMLElement) {
   if (sort && sortedPath !== location.pathname) sort = null;
-  const active = sort && !collecting ? sort : null;
+  const active = sort && !collecting && enabled() ? sort : null;
   container.toggleAttribute('data-tu-sorted', !!active);
   const rank = new Map(active ? sortVideos(channelVideos(), active).map((v, i) => [v.id, i]) : []);
   for (const child of container.children as HTMLCollectionOf<HTMLElement>) {
@@ -37,7 +38,7 @@ function paintOrder(container: HTMLElement) {
 
 function paintBadges(container: HTMLElement) {
   const { multiplier, badges } = state.settings.analytics;
-  const { outliers, metric } = analyse(badges ? channelVideos() : [], multiplier);
+  const { outliers, metric } = analyse(badges && enabled() ? channelVideos() : [], multiplier);
   for (const child of container.children as HTMLCollectionOf<HTMLElement>) {
     const ratio = outliers.get(cardId(child) ?? '');
     let badge = child.querySelector<HTMLElement>(':scope > .tu-badge');
@@ -88,6 +89,7 @@ async function collect() {
 
 function pageState(): PageState {
   return {
+    now: nowState(),
     platform,
     isProfile: isProfile(),
     profileName: document.querySelector(site.title)?.textContent?.trim() || channelVideos()[0]?.author.name || '',

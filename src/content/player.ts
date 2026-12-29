@@ -1,7 +1,7 @@
 import { timeFromHash } from '../shared/bookmarks';
 import { clampSpeed, patchSettings } from '../shared/settings';
 import { speedLabel } from '../shared/format';
-import { state } from './context';
+import { enabled, state } from './context';
 import { currentItem, goNext, idFromLocation, type FeedItem } from './site';
 import { toast } from './toast';
 
@@ -19,6 +19,11 @@ const seekTarget = idFromLocation();
 
 function applyTo(video: HTMLVideoElement) {
   const { speed } = state.settings.player;
+  if (!enabled()) {
+    // Hand the video back at normal speed, then leave it alone.
+    if (speed !== 1 && video.playbackRate === speed) video.playbackRate = 1;
+    return;
+  }
   if (video.playbackRate !== speed) video.playbackRate = speed;
   if (volume !== null && video.volume !== volume) video.volume = volume;
   if (pendingSeek !== null && video.readyState >= 1 && item.id === seekTarget) {
@@ -34,7 +39,7 @@ export function refresh() {
   if (item.video) {
     applyTo(item.video);
     // Allowed without a click as long as another video already floats.
-    if (document.pictureInPictureElement && document.pictureInPictureElement !== item.video) {
+    if (enabled() && document.pictureInPictureElement && document.pictureInPictureElement !== item.video) {
       item.video.requestPictureInPicture().catch(() => undefined);
     }
   }
@@ -72,7 +77,7 @@ export async function togglePip() {
 
 function onTimeUpdate(event: Event) {
   const video = event.target as HTMLVideoElement;
-  if (video !== item.video || !state.settings.player.autoScroll || video.paused || !(video.duration > 1)) return;
+  if (video !== item.video || !enabled() || !state.settings.player.autoScroll || video.paused || !(video.duration > 1)) return;
   // Feeds loop, so "ended" never fires. timeupdate runs about 4 times a second of real time.
   const margin = 0.3 * video.playbackRate;
   const key = `${item.id}|${video.currentSrc}`;
@@ -88,7 +93,7 @@ function onTimeUpdate(event: Event) {
 function onWheel(event: WheelEvent) {
   const { volumeWheel, wheelModifier, volumeStep } = state.settings.player;
   const video = item.video;
-  if (!volumeWheel || !video || event.ctrlKey) return;
+  if (!enabled() || !volumeWheel || !video || event.ctrlKey) return;
   if ((wheelModifier === 'alt') !== event.altKey || (wheelModifier === 'shift') !== event.shiftKey) return;
   const stack = document.elementsFromPoint(event.clientX, event.clientY);
   const depth = stack.indexOf(video);

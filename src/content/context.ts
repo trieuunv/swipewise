@@ -7,6 +7,9 @@ export const platform: Platform = location.hostname.endsWith('douyin.com') ? 'do
 /** Live settings. Replaced as a whole whenever storage changes. */
 export const state: { settings: Settings } = { settings: DEFAULTS };
 
+/** False when the master switch in the popup is off. */
+export const enabled = () => state.settings.general.enabled;
+
 export async function askWorker<T>(message: WorkerRequest): Promise<T> {
   // After the extension is updated or reloaded, scripts left in open tabs lose their connection.
   if (!chrome.runtime?.id) throw new Error('Tiện ích vừa được cập nhật. Tải lại trang để tiếp tục.');

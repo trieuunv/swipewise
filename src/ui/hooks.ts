@@ -22,11 +22,17 @@ export function useBookmarks(): Bookmark[] | null {
   return bookmarks;
 }
 
+/** The tab the popup acts on. `?tab=` lets the popup page be opened in a tab of its own. */
+export async function targetTab(): Promise<number | undefined> {
+  const id = Number(new URLSearchParams(location.search).get('tab'));
+  return id || (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id;
+}
+
 /** Asks the active tab. Null when that tab is not TikTok or Douyin. */
 export async function askPage(message: PageRequest): Promise<PageState | null> {
   try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    return tab?.id === undefined ? null : ((await chrome.tabs.sendMessage(tab.id, message)) ?? null);
+    const tabId = await targetTab();
+    return tabId === undefined ? null : ((await chrome.tabs.sendMessage(tabId, message)) ?? null);
   } catch {
     return null;
   }
@@ -41,7 +47,7 @@ export function usePage(interval: number) {
     const timer = setInterval(load, interval);
     return () => clearInterval(timer);
   }, [interval]);
-  return { page, send: async (message: PageRequest) => setPage(await askPage(message)) };
+  return { page, reload: () => void askPage({ type: 'page:get' }).then(setPage), send: async (message: PageRequest) => setPage(await askPage(message)) };
 }
 
 export function saveFile(content: string, filename: string, type: string) {

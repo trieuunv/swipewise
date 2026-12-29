@@ -1,5 +1,5 @@
 import { matchKeyword, skipReason } from '../shared/filter';
-import { platform, state, store } from './context';
+import { enabled, platform, state, store } from './context';
 import { current, onItem } from './player';
 import { cardId, goNext, idFromLocation, site } from './site';
 import { toast } from './toast';
@@ -37,7 +37,7 @@ function checkCurrent() {
     lastPath = location.pathname;
   }
   const { container, id } = current();
-  if (!container || (id && (id === openedId || skippedIds.has(id))) || (!id && skippedElements.has(container))) return;
+  if (!enabled() || !container || (id && (id === openedId || skippedIds.has(id))) || (!id && skippedElements.has(container))) return;
   const video = store.get(id);
   const reason = (video && skipReason(video, state.settings.filter)) ?? reasonFromPage(container, id);
   if (!reason) return;
@@ -48,6 +48,7 @@ function checkCurrent() {
 }
 
 export function scanFilters() {
+  if (!enabled()) return void document.querySelectorAll(`[${ATTR}]`).forEach((el) => el.removeAttribute(ATTR));
   const { keywords } = state.settings.filter;
   const mark = (el: Element, hide: boolean) => {
     if (hide !== el.hasAttribute(ATTR)) el.toggleAttribute(ATTR, hide);

@@ -1,5 +1,6 @@
 import { isMediaUrl } from '../shared/media';
 import { parseGoogle } from '../shared/translate';
+import { loadSettings, onSettings } from '../shared/settings';
 import type { Reply, WorkerRequest } from '../shared/types';
 
 const cache = new Map<string, string>();
@@ -47,6 +48,15 @@ async function handle(message: WorkerRequest, sender: chrome.runtime.MessageSend
       return null;
   }
 }
+
+/** A short mark on the toolbar icon while the master switch is off. */
+async function showState() {
+  const { enabled } = (await loadSettings()).general;
+  await chrome.action.setBadgeText({ text: enabled ? '' : 'Tắt' });
+  await chrome.action.setBadgeBackgroundColor({ color: '#56616b' });
+}
+void showState();
+onSettings(() => void showState());
 
 chrome.runtime.onMessage.addListener((message: WorkerRequest, sender, sendResponse: (reply: Reply<unknown>) => void) => {
   handle(message, sender).then(

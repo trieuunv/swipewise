@@ -8,6 +8,7 @@ let on = false;
 let timer: ReturnType<typeof setInterval> | undefined;
 const listeners = new Set<(on: boolean) => void>();
 export const onClean = (listener: (on: boolean) => void) => void listeners.add(listener);
+export const isClean = () => on;
 
 const restore = () => document.querySelectorAll(`[${ATTR}]`).forEach((el) => el.removeAttribute(ATTR));
 
@@ -46,6 +47,15 @@ export function toggleClean() {
   }
   for (const listener of listeners) listener(on);
   toast(on ? `Đã ẩn lớp phủ. Nhấn ${formatCombo(state.settings.hotkeys.clean)} để hiện lại.` : 'Đã hiện lại lớp phủ');
+}
+
+/** Shows the overlays again without a message, when the extension is switched off. */
+export function stopClean() {
+  if (!on) return;
+  on = false;
+  clearInterval(timer);
+  restore();
+  for (const listener of listeners) listener(on);
 }
 
 export function startClean() {

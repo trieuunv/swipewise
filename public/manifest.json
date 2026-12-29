@@ -10,7 +10,7 @@
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "side_panel": { "default_path": "panel.html" },
   "background": { "service_worker": "background.js" },
-  "permissions": ["storage", "downloads", "sidePanel"],
+  "permissions": ["storage", "downloads", "sidePanel", "scripting"],
   "host_permissions": [
     "https://www.tiktok.com/*",
     "https://www.douyin.com/*",

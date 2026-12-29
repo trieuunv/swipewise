@@ -1,6 +1,6 @@
 import { hasForeignScript, shouldTranslateQuery } from '../shared/translate';
 import { patchSettings } from '../shared/settings';
-import { askWorker, platform, state } from './context';
+import { askWorker, enabled, platform, state } from './context';
 import { site } from './site';
 import { errorText, toast } from './toast';
 
@@ -90,7 +90,7 @@ export function scanTranslations() {
     // Sites recycle elements for other comments. A stale translation must not stay under new text.
     if (!el.isConnected || !entry.box.isConnected || textOf(el) !== entry.source) drop(el);
   }
-  if (!state.settings.translate.inline) {
+  if (!enabled() || !state.settings.translate.inline) {
     [...entries.keys()].forEach(drop);
     return;
   }
@@ -139,7 +139,7 @@ export function startSearchTranslation() {
   if (platform !== 'douyin') return;
   const intercept = (event: Event, input: HTMLInputElement | null) => {
     const query = input?.value.trim() ?? '';
-    if (!state.settings.translate.search || !shouldTranslateQuery(query)) return;
+    if (!enabled() || !state.settings.translate.search || !shouldTranslateQuery(query)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     void searchTranslated(query);

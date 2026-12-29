@@ -4,6 +4,7 @@ import { analyse, sortVideos, toCsv, toJson } from '../../shared/analytics';
 import { compactNumber, isoDate, safeFilename } from '../../shared/format';
 import type { SortKey, SortState } from '../../shared/types';
 import { Empty } from '../components/controls';
+import { Select } from '../components/Select';
 import { saveFile, usePage, useSettings } from '../hooks';
 import { Spread } from './Spread';
 
@@ -48,11 +49,10 @@ export function Analytics() {
       <section className="border-b border-line px-4 py-3">
         <div className="flex items-center gap-2">
           <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{scope === 'channel' ? page.profileName || 'Kênh này' : SCOPES[scope]}</h1>
-          <select className="field" aria-label="Nguồn video" value={scope} onChange={(e) => setPicked(e.target.value as Scope)}>
-            {(Object.keys(SCOPES) as Scope[]).map((key) => (
-              <option key={key} value={key} disabled={key === 'channel' && !page.isProfile}>{SCOPES[key]} ({page[key].length})</option>
-            ))}
-          </select>
+          <Select
+            aria-label="Nguồn video" value={scope} onChange={setPicked}
+            options={(Object.keys(SCOPES) as Scope[]).map((key) => [key, `${SCOPES[key]} (${page[key].length})`, key === 'channel' && !page.isProfile])}
+          />
         </div>
 
         {videos.length > 0 && (

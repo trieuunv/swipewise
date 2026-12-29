@@ -33,7 +33,7 @@ The channel in the screenshots is sample data.
 - **Speed control.** 0.5× to 3×, from the toolbar, the popup or the keyboard. The speed carries over to the next video.
 - **Auto-advance.** Moves to the next video when the current one ends.
 - **Picture-in-Picture.** Pops the video out into a floating window.
-- **Volume wheel.** Scroll over the video to change the volume. You can require Alt or Shift, so that plain scrolling still changes videos.
+- **Volume wheel.** Off by default. Scroll over the video to change the volume. You can require Alt or Shift, so that plain scrolling still changes videos.
 - **Clean mode.** Hides captions, buttons and other overlays.
 
 ### Translation
@@ -86,8 +86,8 @@ To update, run `git pull`, `npm install` and `npm run build`, then click the rel
 
 | Where | What it does |
 | --- | --- |
-| **Toolbar on the page** | Appears when a video is open. Drag it by the handle on its left edge. |
-| **Popup** | Speed and the most used toggles. |
+| **Toolbar on the page** | Appears when a video is open. Drag it by the handle on its left edge. Show or hide it from the popup. |
+| **Popup** | A master switch that turns Swipewise off on every page, buttons for the video in view (Picture-in-Picture, clean mode, save, download), speed, and the most used toggles. |
 | **Side panel** | Channel analytics and your library. Open it from the popup or the toolbar. |
 | **Settings page** | Everything else. Open it with the gear icon. |
 
@@ -122,7 +122,7 @@ All shortcuts can be changed or removed on the settings page.
 | --- | --- |
 | Background play | On |
 | Auto-advance | Off |
-| Volume wheel | On, no modifier key, 5% per step |
+| Volume wheel | Off. When on: no modifier key, 5% per step |
 | Translate buttons under captions and comments | On |
 | Automatic translation | Off |
 | Search query translation on Douyin | On |
@@ -144,6 +144,7 @@ Text you translate is sent to Google Translate. That covers captions, comments a
 | `storage` | Settings and library |
 | `downloads` | Fallback when the page cannot fetch a file itself |
 | `sidePanel` | Analytics and library panel |
+| `scripting` | Runs the popup's video buttons in the open TikTok or Douyin tab, so Picture-in-Picture counts as your click |
 | Access to `www.tiktok.com` and `www.douyin.com` | Toolbar, filters and reading video data |
 | Access to `translate.googleapis.com` | Translation |
 
@@ -215,7 +216,7 @@ Bug reports for these are especially useful.
 
 | Problem | Try this |
 | --- | --- |
-| The toolbar does not appear | Reload the tab. Check that the toolbar is turned on in the settings. |
+| The toolbar does not appear | Reload the tab. Check that Swipewise is switched on and that **Show the toolbar on the page** is on in the popup. |
 | "Chưa có dữ liệu của video này" (no data for this video) | Reload the page so the extension can read the video data from the start. |
 | The side panel shows no videos | Reload the profile page, then scroll down a little. |
 | Scrolling changes the volume instead of the video | Set a modifier key for the volume wheel, or turn the wheel off. |

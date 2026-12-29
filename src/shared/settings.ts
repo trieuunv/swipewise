@@ -1,6 +1,8 @@
 import type { Action } from './hotkeys';
 
 export interface Settings {
+  /** Off means the sites behave as if the extension were not installed. */
+  general: { enabled: boolean };
   player: {
     antiPause: boolean;
     speed: number;
@@ -18,8 +20,9 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
+  general: { enabled: true },
   player: {
-    antiPause: true, speed: 1, autoScroll: false, volumeWheel: true, wheelModifier: 'none', volumeStep: 5, showDock: true,
+    antiPause: true, speed: 1, autoScroll: false, volumeWheel: false, wheelModifier: 'none', volumeStep: 5, showDock: true,
   },
   // Shift combos: both sites already use bare letters, and Alt combos clash with browser menus.
   hotkeys: {

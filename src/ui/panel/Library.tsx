@@ -4,6 +4,7 @@ import { bookmarkLink, deleteBookmark, parseTags, saveBookmark } from '../../sha
 import { clock, isoDate } from '../../shared/format';
 import type { Bookmark } from '../../shared/types';
 import { Empty } from '../components/controls';
+import { Select } from '../components/Select';
 import { useBookmarks } from '../hooks';
 
 function Editor({ bookmark, onClose }: { bookmark: Bookmark; onClose: () => void }) {
@@ -66,10 +67,7 @@ export function Library() {
           <div className="flex gap-2 border-b border-line px-4 py-3">
             <input type="search" className="field min-w-0 flex-1" placeholder="Tìm mô tả, tác giả, ghi chú" aria-label="Tìm trong thư viện" value={query} onChange={(e) => setQuery(e.target.value)} />
             {tags.length > 0 && (
-              <select className="field max-w-36" aria-label="Lọc theo nhãn" value={tag} onChange={(e) => setTag(e.target.value)}>
-                <option value="">Mọi nhãn</option>
-                {tags.map((t) => <option key={t}>{t}</option>)}
-              </select>
+              <Select className="max-w-36" aria-label="Lọc theo nhãn" value={tag} onChange={setTag} options={[['', 'Mọi nhãn'], ...tags.map((t) => [t, t] as const)]} />
             )}
           </div>
           {shown.length === 0 && <Empty title="Không có kết quả">Thử từ khóa khác hoặc chọn lại nhãn.</Empty>}

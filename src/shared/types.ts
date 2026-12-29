@@ -66,7 +66,26 @@ export interface SortState {
   dir: 'desc' | 'asc';
 }
 
+/** The video in view, for the popup's buttons. */
+export interface NowState {
+  id: string | null;
+  video: boolean;
+  clean: boolean;
+  /** What the main download button saves, or null when there is no link yet. */
+  media: { label: string; detail: string } | null;
+  audio: boolean;
+  cover: boolean;
+  time: number;
+}
+
+/** Sent by the popup through chrome.scripting, so that Picture-in-Picture gets the click's user activation. */
+export type PageAction =
+  | { action: 'pip' | 'clean' }
+  | { action: 'download'; kind: 'media' | 'audio' | 'cover' }
+  | { action: 'bookmark'; keepTime: boolean; tags: string; note: string };
+
 export interface PageState {
+  now: NowState;
   platform: Platform;
   isProfile: boolean;
   profileName: string;

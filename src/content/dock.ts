@@ -11,12 +11,13 @@ import { clock, speedLabel } from '../shared/format';
 import { ACTION_LABELS, formatCombo, type Action } from '../shared/hotkeys';
 import { bestVariant } from '../shared/media';
 import { HOTKEY_SPEED_STEP, SPEED_MAX, SPEED_MIN, SPEED_STEP } from '../shared/settings';
-import { onClean, toggleClean } from './clean';
-import { askWorker, platform, state, store } from './context';
+import { isClean, onClean, toggleClean } from './clean';
+import { askWorker, enabled, platform, state, store } from './context';
 import css from './dock.css?inline';
 import { download, makeThumb, onDownloadProgress } from './download';
 import { current, onItem, setSpeed, toggleAutoScroll, togglePip } from './player';
 import { errorText, setToastRenderer, toast } from './toast';
+import type { NowState } from '../shared/types';
 import { toggleAutoTranslate } from './translate';
 
 type Child = Node | string;
@@ -103,44 +104,59 @@ function speedRuler(): Child[] {
   return [h('h2', {}, 'Tốc độ phát'), h('div', { className: 'ruler' }, ticks, input)];
 }
 
-function downloadMenu(): Child[] {
-  const video = store.get(current().id);
+/** The video in view, as the popup shows it. */
+export function nowState(): NowState {
+  const { id, video: element } = current();
+  const video = store.get(id);
   const variant = video && bestVariant(video, state.settings.download.preferH264);
   const live = video?.images.some((i) => i.liveUrls.length);
-  const row = (label: string, detail: string, enabled: boolean, kind: Parameters<typeof download>[0]) =>
-    h('button', { className: 'item', type: 'button', disabled: !enabled, onclick: () => { closePop(); void download(kind); } }, label, h('span', {}, detail));
+  const media = video?.images.length
+    ? { label: live ? 'Ảnh và Live Photo' : 'Tất cả ảnh', detail: `${video.images.length} ảnh` }
+    : variant ? { label: 'Video không watermark', detail: variant.width ? `${variant.width}×${variant.height}` : '' } : null;
+  const time = element && Number.isFinite(element.currentTime) ? element.currentTime : 0;
+  return { id, video: !!element, clean: isClean(), media, audio: !!video?.audio.length, cover: !!video?.cover.length, time };
+}
+
+function downloadMenu(): Child[] {
+  const now = nowState();
+  const row = (label: string, detail: string, ok: boolean, kind: Parameters<typeof download>[0]) =>
+    h('button', { className: 'item', type: 'button', disabled: !ok, onclick: () => { closePop(); void download(kind); } }, label, h('span', {}, detail));
   return [
-    video?.images.length
-      ? row(live ? 'Ảnh và Live Photo' : 'Tất cả ảnh', `${video.images.length} ảnh`, true, 'media')
-      : row('Video không watermark', variant?.width ? `${variant.width}×${variant.height}` : '', !!variant, 'media'),
-    row('Âm thanh', '', !!video?.audio.length, 'audio'),
-    row('Ảnh bìa gốc', '', !!video?.cover.length, 'cover'),
-    ...(video ? [] : [h('p', { className: 'item' }, 'Chưa có dữ liệu của video này. Tải lại trang rồi thử lại.')]),
+    row(now.media?.label ?? 'Video không watermark', now.media?.detail ?? '', !!now.media, 'media'),
+    row('Âm thanh', '', now.audio, 'audio'),
+    row('Ảnh bìa gốc', '', now.cover, 'cover'),
+    ...(store.get(now.id) ? [] : [h('p', { className: 'item' }, 'Chưa có dữ liệu của video này. Tải lại trang rồi thử lại.')]),
   ];
 }
 
-function bookmarkForm(): Child[] {
+/** Saves the video in view. Used by the toolbar form and by the popup. */
+export async function saveCurrent({ keepTime, tags, note }: { keepTime: boolean; tags: string; note: string }) {
   const { id, video } = current();
+  if (!id) return toast('Không có video nào đang mở', 'error');
   const meta = store.get(id);
+  const time = video && Number.isFinite(video.currentTime) ? video.currentTime : 0;
+  try {
+    const handle = meta?.author.handle || meta?.author.name || '';
+    await saveBookmark({
+      id: crypto.randomUUID(), platform, videoId: id,
+      url: meta?.url ?? `${location.origin}${location.pathname}`,
+      author: handle, caption: meta?.caption ?? document.title, thumb: await makeThumb(meta),
+      time: keepTime ? time : 0, note: note.trim(), tags: parseTags(tags), createdAt: Date.now(),
+    });
+    closePop();
+    toast('Đã lưu vào thư viện');
+  } catch (error) {
+    toast(`Không lưu được: ${errorText(error)}`, 'error');
+  }
+}
+
+function bookmarkForm(): Child[] {
+  const { video } = current();
   const time = video && Number.isFinite(video.currentTime) ? video.currentTime : 0;
   const keepTime = h('input', { type: 'checkbox', checked: time > 1 });
   const tags = h('input', { type: 'text', placeholder: 'nấu ăn, công thức' });
   const note = h('textarea', { placeholder: 'Ghi lại điều cần nhớ' });
-  const submit = async () => {
-    try {
-      const handle = meta?.author.handle || meta?.author.name || '';
-      await saveBookmark({
-        id: crypto.randomUUID(), platform, videoId: id!,
-        url: meta?.url ?? `${location.origin}${location.pathname}`,
-        author: handle, caption: meta?.caption ?? document.title, thumb: await makeThumb(meta),
-        time: keepTime.checked ? time : 0, note: note.value.trim(), tags: parseTags(tags.value), createdAt: Date.now(),
-      });
-      closePop();
-      toast('Đã lưu vào thư viện');
-    } catch (error) {
-      toast(`Không lưu được: ${errorText(error)}`, 'error');
-    }
-  };
+  const submit = () => saveCurrent({ keepTime: keepTime.checked, tags: tags.value, note: note.value });
   submitForm = () => void submit();
   return [
     h('h2', {}, 'Lưu vào thư viện'),
@@ -181,7 +197,7 @@ export function renderDock() {
   buttons.autoScroll.ariaPressed = String(player.autoScroll);
   buttons.translate.ariaPressed = String(translate.auto);
   const item = current();
-  bar.hidden = !player.showDock || !(item.video || item.id);
+  bar.hidden = !enabled() || !player.showDock || !(item.video || item.id);
   if (bar.hidden && openPop) closePop();
 }
 

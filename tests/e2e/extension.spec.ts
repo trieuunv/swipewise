@@ -96,6 +96,7 @@ test('player: speed, volume wheel, clean mode, hidden visibility', async ({ cont
   await mockTikTok(context, items());
   const page = await context.newPage();
   await page.goto('https://www.tiktok.com/foryou');
+  await context.serviceWorkers()[0]!.evaluate(() => chrome.storage.local.set({ settings: { player: { volumeWheel: true } } }));
   const speed = page.locator('.speed');
   await expect(speed).toHaveText('1×');
 
@@ -159,6 +160,9 @@ test('download, bookmark and library', async ({ context, extensionId }) => {
   await panel.getByRole('tab', { name: 'Thư viện' }).click();
   await expect(panel.getByText('xem lại đoạn này')).toBeVisible();
   await panel.getByRole('button', { name: '#nấu ăn' }).click();
+  await panel.getByLabel('Lọc theo nhãn').click();
+  await panel.getByRole('option', { name: 'Mọi nhãn' }).click();
+  await expect(panel.getByLabel('Lọc theo nhãn')).toHaveText('Mọi nhãn');
   await panel.getByRole('button', { name: 'Xóa' }).click();
   await expect(panel.getByText('Thư viện đang trống')).toBeVisible();
   await panel.getByRole('button', { name: 'Hoàn tác' }).click();
@@ -244,4 +248,64 @@ test('extension pages render, hotkeys can be changed', async ({ context, extensi
   await expect(page.getByRole('switch', { name: 'Tự chuyển video khi xem hết' })).toBeChecked();
   expect(await fontsUsed(page, 'main')).toEqual(['Inter']);
   expect(errors).toEqual([]);
+});
+
+test('popup: master switch, toolbar toggle and video actions', async ({ context, extensionId }) => {
+  await mockTikTok(context, items());
+  const page = await context.newPage();
+  await page.goto('https://www.tiktok.com/foryou');
+  await expect(page.locator('.speed')).toBeVisible();
+  expect(await page.evaluate(() => (globalThis as any).swipewiseRun)).toBeUndefined();
+  const tabId = await context.serviceWorkers()[0]!.evaluate(async () => (await chrome.tabs.query({ url: 'https://www.tiktok.com/*' }))[0]!.id);
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/popup.html?tab=${tabId}`);
+  await expect(popup.getByText(/Đang chạy trên TikTok/)).toBeVisible();
+  await expect(popup.getByRole('switch', { name: 'Cuộn chuột chỉnh âm lượng' })).not.toBeChecked();
+
+  await popup.getByRole('button', { name: 'Chế độ sạch' }).click();
+  await expect(page.locator('.overlay').first()).toHaveCSS('opacity', '0');
+  await expect(popup.getByRole('button', { name: 'Chế độ sạch' })).toHaveAttribute('aria-pressed', 'true');
+
+  await popup.getByRole('button', { name: 'Tải xuống' }).click();
+  const [file] = await Promise.all([page.waitForEvent('download'), popup.getByRole('button', { name: /Video không watermark/ }).click()]);
+  expect(file.suggestedFilename()).toBe(`tiktok_2026-12-22_${ID(1)}.mp4`);
+
+  await popup.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await popup.getByLabel('Nhãn').fill('mẹo');
+  await popup.getByRole('button', { name: 'Lưu vào thư viện' }).click();
+  await expect(page.locator('.toast')).toHaveText('Đã lưu vào thư viện');
+  await expect(popup.getByRole('button', { name: 'Đã lưu' })).toHaveAttribute('aria-pressed', 'true');
+
+  await popup.getByText('Hiện thanh công cụ trên trang').click();
+  await expect(page.locator('.speed')).toBeHidden();
+  await popup.getByText('Hiện thanh công cụ trên trang').click();
+  await expect(page.locator('.speed')).toBeVisible();
+
+  await page.keyboard.press('Shift+Period');
+  await expect.poll(() => page.evaluate(() => document.querySelector('video')!.playbackRate)).toBe(1.25);
+  await popup.getByRole('switch', { name: 'Bật Swipewise' }).dispatchEvent('click');
+  await expect(popup.getByText('Swipewise đang tắt')).toBeVisible();
+  await expect(page.locator('.speed')).toBeHidden();
+  await expect(page.locator('.overlay').first()).toHaveCSS('opacity', '1');
+  await expect.poll(() => page.evaluate(() => document.querySelector('video')!.playbackRate)).toBe(1);
+  await page.keyboard.press('Shift+Period');
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => document.querySelector('video')!.playbackRate)).toBe(1);
+  expect(await page.evaluate(() => (window as any).seen)).toContain('>');
+  await popup.getByRole('button', { name: 'Bật lại' }).click();
+  await expect(page.locator('.speed')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.querySelector('video')!.playbackRate)).toBe(1.25);
+  // A silent WAV has no picture, so the first video gets a drawn one for Picture-in-Picture.
+  await page.evaluate(async () => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
+    canvas.getContext('2d')!.fillRect(0, 0, 64, 64);
+    const video = document.querySelector('video')!;
+    video.removeAttribute('src');
+    video.srcObject = canvas.captureStream(10);
+    await video.play();
+  });
+  await popup.getByRole('button', { name: 'Cửa sổ nổi' }).click();
+  await expect.poll(() => page.evaluate(() => !!document.pictureInPictureElement)).toBe(true);
+  await popup.getByRole('button', { name: 'Cửa sổ nổi' }).click();
+  await expect.poll(() => page.evaluate(() => !!document.pictureInPictureElement)).toBe(false);
 });

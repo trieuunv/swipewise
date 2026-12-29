@@ -2,15 +2,17 @@ import { ANTI_PAUSE_ATTR, CHANNEL, type BridgeMessage } from '../shared/bridge';
 import { extractVideos } from '../shared/extract';
 import { ACTIONS, comboFromEvent } from '../shared/hotkeys';
 import { loadSettings, onSettings, type Settings } from '../shared/settings';
-import { startClean } from './clean';
-import { platform, state, store } from './context';
-import { actions, handleDockKey, renderDock, startDock } from './dock';
+import { startClean, stopClean, toggleClean } from './clean';
+import { enabled, platform, state, store } from './context';
+import { actions, handleDockKey, renderDock, saveCurrent, startDock } from './dock';
+import { download } from './download';
 import { scanFilters, startFiltering } from './filtering';
 import pageCss from './page.css?inline';
-import { applySettings, startPlayer } from './player';
+import { applySettings, startPlayer, togglePip } from './player';
 import { paintProfile, startProfile } from './profile';
 import { isEditable } from './site';
 import { scanTranslations, startSearchTranslation } from './translate';
+import type { PageAction } from '../shared/types';
 
 // Listeners go in at document_start, ahead of the site's own.
 window.addEventListener('message', (event: MessageEvent<BridgeMessage>) => {
@@ -20,7 +22,7 @@ window.addEventListener('message', (event: MessageEvent<BridgeMessage>) => {
 });
 
 function onKey(event: KeyboardEvent) {
-  if (handleDockKey(event) || event.type !== 'keydown' || event.repeat || isEditable(event.composedPath()[0])) return;
+  if (handleDockKey(event) || !enabled() || event.type !== 'keydown' || event.repeat || isEditable(event.composedPath()[0])) return;
   const combo = comboFromEvent(event);
   const action = combo && ACTIONS.find((name) => state.settings.hotkeys[name] === combo);
   if (!action) return;
@@ -31,9 +33,22 @@ function onKey(event: KeyboardEvent) {
 for (const type of ['keydown', 'keyup', 'keypress'] as const) window.addEventListener(type, onKey, true);
 startSearchTranslation();
 
+/**
+ * The popup calls this through chrome.scripting.executeScript, which runs in this same isolated world.
+ * The page's own scripts cannot see it. The popup's click still counts as user activation here.
+ */
+(globalThis as { swipewiseRun?: (request: PageAction) => void }).swipewiseRun = (request) => {
+  if (!enabled()) return;
+  if (request.action === 'pip') void togglePip();
+  else if (request.action === 'clean') toggleClean();
+  else if (request.action === 'download') void download(request.kind);
+  else if (request.action === 'bookmark') void saveCurrent(request);
+};
+
 function useSettings(settings: Settings) {
   state.settings = settings;
-  document.documentElement.setAttribute(ANTI_PAUSE_ATTR, settings.player.antiPause ? 'on' : 'off');
+  document.documentElement.setAttribute(ANTI_PAUSE_ATTR, enabled() && settings.player.antiPause ? 'on' : 'off');
+  if (!enabled()) stopClean();
   applySettings();
 }
 

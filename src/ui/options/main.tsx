@@ -5,6 +5,7 @@ import { isoDate, speedLabel } from '../../shared/format';
 import { ACTIONS, ACTION_LABELS, comboFromEvent, formatCombo, type Action } from '../../shared/hotkeys';
 import { DEFAULTS, patchSettings, type Settings } from '../../shared/settings';
 import { SpeedRuler, Switch } from '../components/controls';
+import { Select } from '../components/Select';
 import { saveFile, useBookmarks, useSettings } from '../hooks';
 import { mount } from '../mount';
 
@@ -137,6 +138,7 @@ function Options() {
       </nav>
       <main className="min-w-0 flex-1">
         <Section id="player">
+          <Switch label="Bật Swipewise" detail="Tắt thì TikTok và Douyin chạy như khi chưa cài tiện ích. Cài đặt và thư viện vẫn được giữ." checked={s.general.enabled} onChange={(enabled) => void patchSettings('general', { enabled })} />
           <div className="py-2">
             <div className="mb-1.5 flex items-baseline justify-between"><span className="font-medium">Tốc độ phát</span><span className="font-semibold">{speedLabel(player.speed)}</span></div>
             <SpeedRuler value={player.speed} onChange={(speed) => void patchSettings('player', { speed })} />
@@ -148,14 +150,10 @@ function Options() {
           {player.volumeWheel && (
             <>
               <Row label="Phím giữ khi cuộn" detail="Chọn một phím nếu bạn vẫn muốn cuộn chuột trên video để chuyển video.">
-                <select className="field" value={player.wheelModifier} onChange={(e) => void patchSettings('player', { wheelModifier: e.target.value as Settings['player']['wheelModifier'] })}>
-                  <option value="none">Không cần</option><option value="alt">Alt</option><option value="shift">Shift</option>
-                </select>
+                <Select value={player.wheelModifier} onChange={(wheelModifier) => void patchSettings('player', { wheelModifier })} options={[['none', 'Không cần'], ['alt', 'Alt'], ['shift', 'Shift']]} />
               </Row>
               <Row label="Mỗi nấc cuộn">
-                <select className="field" value={player.volumeStep} onChange={(e) => void patchSettings('player', { volumeStep: Number(e.target.value) })}>
-                  {[2, 5, 10].map((n) => <option key={n} value={n}>{n}%</option>)}
-                </select>
+                <Select value={player.volumeStep} onChange={(volumeStep) => void patchSettings('player', { volumeStep })} options={[2, 5, 10].map((n) => [n, `${n}%`])} />
               </Row>
             </>
           )}
@@ -186,9 +184,7 @@ function Options() {
 
         <Section id="analytics">
           <Row label="Ngưỡng video nổi bật" detail="So với trung bình của kênh.">
-            <select className="field" value={analytics.multiplier} onChange={(e) => void patchSettings('analytics', { multiplier: Number(e.target.value) })}>
-              {[1.5, 2, 3, 5, 10].map((n) => <option key={n} value={n}>{n}×</option>)}
-            </select>
+            <Select value={analytics.multiplier} onChange={(multiplier) => void patchSettings('analytics', { multiplier })} options={[1.5, 2, 3, 5, 10].map((n) => [n, `${n}×`])} />
           </Row>
           <Switch label="Gắn nhãn video nổi bật trên trang kênh" checked={analytics.badges} onChange={(badges) => void patchSettings('analytics', { badges })} />
         </Section>
